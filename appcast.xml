@@ -3,13 +3,13 @@
     <channel>
         <title>PortlessBar</title>
         <item>
-            <title>0.4.1</title>
-            <pubDate>Wed, 04 Nov 2026 08:11:03 +0400</pubDate>
-            <sparkle:fullReleaseNotesLink>https://github.com/akshitkrnagpal/portlessbar/releases/tag/v0.4.1</sparkle:fullReleaseNotesLink>
-            <sparkle:version>0.4.1</sparkle:version>
-            <sparkle:shortVersionString>0.4.1</sparkle:shortVersionString>
+            <title>0.4.2</title>
+            <pubDate>Sat, 12 Dec 2026 08:15:53 +0530</pubDate>
+            <sparkle:fullReleaseNotesLink>https://github.com/akshitkrnagpal/portlessbar/releases/tag/v0.4.2</sparkle:fullReleaseNotesLink>
+            <sparkle:version>0.4.2</sparkle:version>
+            <sparkle:shortVersionString>0.4.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/akshitkrnagpal/portlessbar/releases/download/v0.4.1/PortlessBar-0.4.1-universal.zip" length="1840424" type="application/octet-stream" sparkle:edSignature="4BkV7Mhf7zhTCoDm4y5uJkiRd1dDAuAZF8FjeSIDpf0F1H+yOya/BKqQZar6lJaOcg/5hHY2BJ3rPymTxSsgDA=="/>
+            <enclosure url="https://github.com/akshitkrnagpal/portlessbar/releases/download/v0.4.2/PortlessBar-0.4.2-universal.zip" length="1814711" type="application/octet-stream" sparkle:edSignature="dQxJjHi1N9aE2tOKOt4m1ZNVqw+OzVeTG5b06JEx6XHgHnt5KAvNtZZK4mezHY8TZUmeM9Ci/SjvLgM6QdqdCw=="/>
         </item>
     </channel>
 </rss>
