@@ -5,10 +5,7 @@ import Foundation
 struct NearbyRoute: Equatable, Hashable, Sendable {
     let url: URL
     let address: String
-
-    var title: String {
-        (url.host ?? "") + (url.port.map { ":\($0)" } ?? "")
-    }
+    var title: String { (url.host ?? "") + (url.port.map { ":\($0)" } ?? "") }
 }
 
 struct BonjourEndpoint: Equatable, Sendable {
@@ -18,94 +15,66 @@ struct BonjourEndpoint: Equatable, Sendable {
 
     init?(hostname: String, port: Int, addresses: [String]) {
         let name = (hostname.hasSuffix(".") ? String(hostname.dropLast()) : hostname).lowercased()
-        guard name.hasSuffix(".local"), Integration.validHostname(name), (1...65535).contains(port) else { return nil }
-        let addresses = Array(Set(addresses)).sorted {
-            // Portless currently publishes IPv4. Prefer it to scoped IPv6 addresses.
-            if $0.contains(":") != $1.contains(":") { return !$0.contains(":") }
-            return $0 < $1
-        }
-        guard !addresses.isEmpty else { return nil }
-        self.hostname = name
-        self.port = port
-        self.addresses = addresses
+        let sorted = Array(Set(addresses)).sorted { ($0.contains(":") != $1.contains(":")) ? !$0.contains(":") : ($0 < $1) }
+        guard name.hasSuffix(".local"), Integration.validHostname(name), (1...65535).contains(port), !sorted.isEmpty else { return nil }
+        self.hostname = name; self.port = port; self.addresses = sorted
     }
 
     func isLocal(addresses local: Set<String>) -> Bool {
         addresses.contains { local.contains($0) || NetworkAddress.isLoopback($0) }
     }
 
-    func url(scheme: String) -> URL? {
-        var components = URLComponents()
-        components.scheme = scheme
-        components.host = hostname
-        if port != (scheme == "https" ? 443 : 80) { components.port = port }
-        return components.url
-    }
+    func url(scheme: String) -> URL? { Integration.buildURL(scheme: scheme, host: hostname, port: port) }
 }
 
 enum NetworkAddress {
     static func numeric(_ address: UnsafePointer<sockaddr>) -> String? {
         guard [AF_INET, AF_INET6].contains(Int32(address.pointee.sa_family)) else { return nil }
-        var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-        guard getnameinfo(address, socklen_t(address.pointee.sa_len), &buffer, socklen_t(buffer.count),
-                          nil, 0, NI_NUMERICHOST) == 0 else { return nil }
-        return String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        var buf = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+        guard getnameinfo(address, socklen_t(address.pointee.sa_len), &buf, socklen_t(buf.count), nil, 0, NI_NUMERICHOST) == 0 else { return nil }
+        return String(decoding: buf.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
     }
 
     static func numeric(_ data: Data) -> String? {
-        guard data.count >= MemoryLayout<sockaddr>.size else { return nil }
-        // Data does not guarantee sockaddr alignment.
         var storage = sockaddr_storage()
-        guard data.count <= MemoryLayout.size(ofValue: storage) else { return nil }
-        _ = withUnsafeMutableBytes(of: &storage) { destination in data.copyBytes(to: destination) }
+        guard data.count >= MemoryLayout<sockaddr>.size, data.count <= MemoryLayout.size(ofValue: storage) else { return nil }
+        _ = withUnsafeMutableBytes(of: &storage) { data.copyBytes(to: $0) }
         return withUnsafePointer(to: &storage) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { address in
-                guard Int(address.pointee.sa_len) <= data.count else { return nil }
-                return numeric(address)
-            }
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Int($0.pointee.sa_len) <= data.count ? numeric($0) : nil }
         }
     }
 
     static func localAddresses() -> Set<String> {
-        var interfaces: UnsafeMutablePointer<ifaddrs>?
-        guard getifaddrs(&interfaces) == 0, let first = interfaces else { return [] }
-        defer { freeifaddrs(first) }
-        var result = Set<String>()
-        var current: UnsafeMutablePointer<ifaddrs>? = first
-        while let interface = current {
-            if let address = interface.pointee.ifa_addr, let value = numeric(address) { result.insert(value) }
-            current = interface.pointee.ifa_next
+        var first: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&first) == 0, let head = first else { return [] }
+        defer { freeifaddrs(head) }
+        var result = Set<String>(), cur: UnsafeMutablePointer<ifaddrs>? = head
+        while let iface = cur {
+            if let addr = iface.pointee.ifa_addr, let val = numeric(addr) { result.insert(val) }
+            cur = iface.pointee.ifa_next
         }
         return result
     }
 
     static func isLoopback(_ address: String) -> Bool {
-        address == "::1" || address == "::" || address == "0.0.0.0" || address.hasPrefix("127.")
-            || address.hasPrefix("::ffff:127.")
+        address == "::1" || address == "::" || address == "0.0.0.0" || address.hasPrefix("127.") || address.hasPrefix("::ffff:127.")
     }
 }
 
 enum NearbyProbe {
     typealias Runner = @Sendable ([String]) async throws -> CommandResult
-
     /// A single-label `.local` name has no parent route, so Portless answers with its own 404 page,
     /// which lists the active apps, and never forwards the request to a development app.
     static let discoveryHost = "portlessbar-discovery.local"
 
     private static func split(_ output: String) -> (headers: [String], body: String) {
-        let normalized = output.replacingOccurrences(of: "\r\n", with: "\n")
-        guard let range = normalized.range(of: "\n\n") else {
-            return (normalized.components(separatedBy: "\n"), "")
-        }
-        return (normalized[..<range.lowerBound].components(separatedBy: "\n"), String(normalized[range.upperBound...]))
+        let text = output.replacingOccurrences(of: "\r\n", with: "\n")
+        guard let r = text.range(of: "\n\n") else { return (text.components(separatedBy: "\n"), "") }
+        return (text[..<r.lowerBound].components(separatedBy: "\n"), String(text[r.upperBound...]))
     }
 
     static func identifiesPortless(_ result: CommandResult) -> Bool {
-        result.status == 0 && split(result.output).headers.contains { line in
-            let header = line.split(separator: ":", maxSplits: 1)
-            return header.count == 2 && header[0].lowercased() == "x-portless"
-                && header[1].trimmingCharacters(in: .whitespacesAndNewlines) == "1"
-        }
+        result.status == 0 && Integration.hasPortlessHeader(split(result.output).headers)
     }
 
     /// Hostnames listed on Portless's 404 page, or nil when the response is not that page.
@@ -113,12 +82,10 @@ enum NearbyProbe {
     /// (vercel-labs/portless#373), so the advert alone does not prove the route is live.
     static func activeHostnames(_ result: CommandResult) -> Set<String>? {
         let (headers, body) = split(result.output)
-        guard let status = headers.first?.split(separator: " ").dropFirst().first, status == "404" else { return nil }
+        guard headers.first?.split(separator: " ").dropFirst().first == "404" else { return nil }
         if body.contains("<p class=\"empty\">") { return [] }
-        let marker = "<span class=\"name\">"
-        var names = Set<String>()
-        var rest = Substring(body)
-        while let open = rest.range(of: marker) {
+        var names = Set<String>(), rest = Substring(body)
+        while let open = rest.range(of: "<span class=\"name\">") {
             rest = rest[open.upperBound...]
             guard let close = rest.range(of: "</span>") else { break }
             names.insert(rest[..<close.lowerBound].lowercased())
@@ -127,25 +94,19 @@ enum NearbyProbe {
         return names.isEmpty ? nil : names
     }
 
-    static func find(_ endpoint: BonjourEndpoint) async -> NearbyRoute? {
-        await find(endpoint, run: { arguments in
-            try await Commands.execute(executable: "/usr/bin/curl", arguments: arguments, environment: [:], timeout: 4)
-        })
-    }
-
-    static func find(_ endpoint: BonjourEndpoint, run: Runner) async -> NearbyRoute? {
+    static func find(_ endpoint: BonjourEndpoint, run: Runner = {
+        try await Commands.execute(executable: "/usr/bin/curl", arguments: $0, environment: [:], timeout: 4)
+    }) async -> NearbyRoute? {
         // Portless advertises _http._tcp even for HTTPS, with no scheme in its TXT record.
         for scheme in ["https", "http"] {
             guard let url = endpoint.url(scheme: scheme) else { continue }
-            for address in endpoint.addresses {
-                guard !Task.isCancelled else { return nil }
+            for address in endpoint.addresses where !Task.isCancelled {
                 let target = address.contains(":") ? "[\(address)]" : address
-                let arguments = ["--disable", "--noproxy", "*", "--silent", "--include", "--insecure", "--max-time", "2",
-                                 "--resolve", "\(endpoint.hostname):\(endpoint.port):\(target)",
-                                 // Ask the proxy itself, without forwarding a request to the development app.
-                                 "--header", "Host: \(discoveryHost)", "--header", "Accept: text/html",
-                                 url.absoluteString]
-                guard let result = try? await run(arguments), identifiesPortless(result) else { continue }
+                let args = ["--disable", "--noproxy", "*", "--silent", "--include", "--insecure", "--max-time", "2",
+                            "--resolve", "\(endpoint.hostname):\(endpoint.port):\(target)",
+                            // Ask the proxy itself, without forwarding a request to the development app.
+                            "--header", "Host: \(discoveryHost)", "--header", "Accept: text/html", url.absoluteString]
+                guard let result = try? await run(args), identifiesPortless(result) else { continue }
                 // Hide stale adverts. Keep the route when the page can't be read, e.g. an older proxy.
                 if let active = activeHostnames(result), !active.contains(endpoint.hostname) { return nil }
                 return NearbyRoute(url: url, address: address)
@@ -155,26 +116,29 @@ enum NearbyProbe {
     }
 }
 
-/// Browse only advertised web services. Local registry access and proxy control stay independent.
 @MainActor
 final class NearbyDiscovery: NSObject, ObservableObject, @preconcurrency NetServiceBrowserDelegate, @preconcurrency NetServiceDelegate {
     typealias Probe = @Sendable (BonjourEndpoint) async -> NearbyRoute?
+    private static let serviceTypes = ["_http._tcp.", "_https._tcp."]
+    private struct Entry {
+        var service: NetService?
+        var endpoint: BonjourEndpoint?
+        var pending = false
+        var check: (id: UUID, task: Task<Void, Never>)?
+        var verified: NearbyRoute?
+    }
+
     @Published private(set) var routes: [NearbyRoute] = []
     @Published private(set) var error: String?
     private var browsers: [NetServiceBrowser] = []
-    private var services: [String: NetService] = [:]
-    private var endpoints: [String: BonjourEndpoint] = [:]
-    private var pending: [String: BonjourEndpoint] = [:]
-    private var checks: [String: Task<Void, Never>] = [:]
-    private var verified: [String: NearbyRoute] = [:]
+    private var entries: [String: Entry] = [:]
     private var monitor: Task<Void, Never>?
     private let probe: Probe
     private let localAddresses: () -> Set<String>
 
-    init(enabled: Bool = true, probe: @escaping Probe = NearbyProbe.find,
+    init(enabled: Bool = true, probe: @escaping Probe = { await NearbyProbe.find($0) },
          localAddresses: @escaping () -> Set<String> = NetworkAddress.localAddresses) {
-        self.probe = probe
-        self.localAddresses = localAddresses
+        self.probe = probe; self.localAddresses = localAddresses
         super.init()
         if enabled { start() }
     }
@@ -182,133 +146,112 @@ final class NearbyDiscovery: NSObject, ObservableObject, @preconcurrency NetServ
     deinit { monitor?.cancel() }
 
     private func start() {
-        for type in ["_http._tcp.", "_https._tcp."] {
-            let browser = NetServiceBrowser()
-            browser.delegate = self
-            browser.schedule(in: .main, forMode: .common)
-            browsers.append(browser)
-            browser.searchForServices(ofType: type, inDomain: "local.")
+        browsers = Self.serviceTypes.map { type in
+            let b = NetServiceBrowser()
+            b.delegate = self; b.schedule(in: .main, forMode: .common)
+            b.searchForServices(ofType: type, inDomain: "local.")
+            return b
         }
         monitor = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                guard !Task.isCancelled else { return }
-                self?.refresh()
+                if !Task.isCancelled { self?.refresh() }
             }
         }
     }
 
     func stop() {
-        monitor?.cancel()
-        monitor = nil
-        for browser in browsers { browser.stop(); browser.delegate = nil }
+        monitor?.cancel(); monitor = nil
+        for b in browsers { b.stop(); b.delegate = nil }
         browsers.removeAll()
-        for service in services.values { service.stop(); service.delegate = nil }
-        services.removeAll()
-        endpoints.removeAll()
-        pending.removeAll()
-        for task in checks.values { task.cancel() }
-        verified.removeAll()
+        for e in entries.values { e.service?.stop(); e.service?.delegate = nil; e.check?.task.cancel() }
+        entries.removeAll()
         publish()
     }
 
     func refresh() {
-        // Retry after macOS grants Local Network access or a browsing error clears.
         if error != nil {
             error = nil
-            for (browser, type) in zip(browsers, ["_http._tcp.", "_https._tcp."]) {
-                browser.stop()
-                browser.searchForServices(ofType: type, inDomain: "local.")
-            }
+            for (b, type) in zip(browsers, Self.serviceTypes) { b.stop(); b.searchForServices(ofType: type, inDomain: "local.") }
         }
         let local = localAddresses()
-        verified = verified.filter { !local.contains($0.value.address) && !NetworkAddress.isLoopback($0.value.address) }
+        for key in entries.keys {
+            if let r = entries[key]?.verified, local.contains(r.address) || NetworkAddress.isLoopback(r.address) { entries[key]?.verified = nil }
+            if let s = entries[key]?.service { s.stop(); s.resolve(withTimeout: 5) }
+        }
         publish()
-        for service in services.values { service.stop(); service.resolve(withTimeout: 5) }
     }
 
-    private func id(_ service: NetService) -> String {
-        "\(service.domain)|\(service.type)|\(service.name)".lowercased()
+    private func id(_ s: NetService) -> String { "\(s.domain)|\(s.type)|\(s.name)".lowercased() }
+
+    func netServiceBrowser(_ b: NetServiceBrowser, didFind s: NetService, moreComing: Bool) {
+        let key = id(s); guard entries[key]?.service == nil else { return }
+        entries[key, default: Entry()].service = s
+        s.delegate = self; s.schedule(in: .main, forMode: .common); s.resolve(withTimeout: 5)
     }
 
-    func netServiceBrowser(_ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool) {
-        let key = id(service)
-        guard services[key] == nil else { return }
-        services[key] = service
-        service.delegate = self
-        service.schedule(in: .main, forMode: .common)
-        service.resolve(withTimeout: 5)
-    }
-
-    func netServiceBrowser(_ browser: NetServiceBrowser, didRemove service: NetService, moreComing: Bool) {
-        let key = id(service)
-        services[key]?.stop()
-        services[key]?.delegate = nil
-        services[key] = nil
+    func netServiceBrowser(_ b: NetServiceBrowser, didRemove s: NetService, moreComing: Bool) {
+        let key = id(s)
+        entries[key]?.service?.stop(); entries[key]?.service?.delegate = nil; entries[key]?.service = nil
         remove(key)
     }
 
-    func netServiceBrowser(_ browser: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
+    func netServiceBrowser(_ b: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
         let code = errorDict[NetService.errorCode]?.intValue ?? 0
         error = "Could not discover nearby apps (error \(code)). Check PortlessBar's Local Network access in System Settings → Privacy & Security → Local Network."
     }
 
-    func netServiceDidResolveAddress(_ service: NetService) {
-        let key = id(service)
-        guard services[key] === service else { return }
-        guard let host = service.hostName,
-              let endpoint = BonjourEndpoint(hostname: host, port: service.port,
-                                             addresses: (service.addresses ?? []).compactMap(NetworkAddress.numeric)) else {
-            remove(key)
-            return
+    func netServiceDidResolveAddress(_ s: NetService) {
+        let key = id(s); guard entries[key]?.service === s else { return }
+        guard let host = s.hostName,
+              let ep = BonjourEndpoint(hostname: host, port: s.port, addresses: (s.addresses ?? []).compactMap(NetworkAddress.numeric)) else {
+            remove(key); return
         }
-        update(endpoint, for: key)
+        update(ep, for: key)
     }
 
-    func netService(_ service: NetService, didNotResolve errorDict: [String: NSNumber]) {
-        guard services[id(service)] === service else { return }
-        remove(id(service))
+    func netService(_ s: NetService, didNotResolve errorDict: [String: NSNumber]) {
+        if entries[id(s)]?.service === s { remove(id(s)) }
     }
 
-    // These entry points also let tests cover removals, local filtering and asynchronous verification.
     func update(_ endpoint: BonjourEndpoint, for key: String) {
         guard !endpoint.isLocal(addresses: localAddresses()) else { remove(key); return }
-        if endpoints[key] != endpoint { verified[key] = nil; publish() }
-        endpoints[key] = endpoint
-        pending[key] = endpoint
-        startChecks()
+        var entry = entries[key] ?? Entry()
+        if entry.endpoint != endpoint { entry.check?.task.cancel(); entry.check = nil; entry.verified = nil }
+        entry.endpoint = endpoint; entry.pending = true
+        entries[key] = entry
+        publish(); startChecks()
     }
 
     func remove(_ key: String) {
-        endpoints[key] = nil
-        pending[key] = nil
-        checks[key]?.cancel()
-        verified[key] = nil
+        guard var entry = entries[key] else { return }
+        entry.check?.task.cancel(); entry.check = nil; entry.endpoint = nil; entry.pending = false; entry.verified = nil
+        entries[key] = entry.service == nil ? nil : entry
         publish()
     }
 
     private func startChecks() {
         // Avoid launching an unbounded number of curl processes on a busy network.
-        while checks.count < 4, let (key, endpoint) = pending.first(where: { checks[$0.key] == nil }) {
-            pending[key] = nil
-            let probe = probe
-            checks[key] = Task { [weak self] in
-                let route = await probe(endpoint)
+        var active = entries.values.reduce(0) { $0 + ($1.check == nil ? 0 : 1) }
+        while active < 4, let (key, entry) = entries.first(where: { $0.value.pending && $0.value.check == nil }), let ep = entry.endpoint {
+            entries[key]?.pending = false; active += 1
+            let probe = probe, token = UUID()
+            entries[key]?.check = (token, Task { [weak self] in
+                let route = await probe(ep)
                 guard let self else { return }
-                self.checks[key] = nil
-                if !Task.isCancelled, self.endpoints[key] == endpoint {
-                    self.verified[key] = endpoint.isLocal(addresses: self.localAddresses()) ? nil : route
+                if self.entries[key]?.check?.id == token { self.entries[key]?.check = nil }
+                if !Task.isCancelled, self.entries[key]?.endpoint == ep {
+                    self.entries[key]?.verified = ep.isLocal(addresses: self.localAddresses()) ? nil : route
                     self.publish()
                 }
                 self.startChecks()
-            }
+            })
         }
     }
 
     private func publish() {
-        let next = Array(Set(verified.values)).sorted {
-            if $0.title != $1.title { return $0.title.localizedStandardCompare($1.title) == .orderedAscending }
-            return $0.address < $1.address
+        let next = Array(Set(entries.values.compactMap(\.verified))).sorted {
+            $0.title != $1.title ? $0.title.localizedStandardCompare($1.title) == .orderedAscending : ($0.address < $1.address)
         }
         if routes != next { routes = next }
     }

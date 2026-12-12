@@ -2,7 +2,6 @@ import XCTest
 import Darwin
 import AppKit
 import Combine
-import PortlessSystem
 @testable import PortlessBar
 
 final class IntegrationTests: XCTestCase {
@@ -153,10 +152,10 @@ final class IntegrationTests: XCTestCase {
         try process.run()
         addTeardownBlock { if process.isRunning { process.terminate() } }
         let deadline = Date().addingTimeInterval(5)
-        while pb_listener(process.processIdentifier, Int32(port), host == "::1" ? 1 : 0) == 0 && Date() < deadline {
+        while System.listener(pid: process.processIdentifier, port: Int32(port), ipv6: host == "::1") == 0 && Date() < deadline {
             try await Task.sleep(for: .milliseconds(20))
         }
-        XCTAssertNotEqual(pb_listener(process.processIdentifier, Int32(port), host == "::1" ? 1 : 0), 0)
+        XCTAssertNotEqual(System.listener(pid: process.processIdentifier, port: Int32(port), ipv6: host == "::1"), 0)
         return (process, port)
     }
 
@@ -285,10 +284,11 @@ final class IntegrationTests: XCTestCase {
         let command = ProxyCommand(executable: [node, stable.path], environment: environment)
         let store = ServerStore(stateDirectory: state.path, storageDirectory: root.appendingPathComponent("app"), command: command,
                                 monitor: false, servicePlist: root.appendingPathComponent("missing.plist"))
-        await store.setLANMode(true)
+        await store.refresh()
+        await store.applyConfiguration(store.editableConfiguration.settingLAN(true))
         XCTAssertNil(store.error)
         XCTAssertTrue(store.lanMode)
-        await store.setLANMode(false)
+        await store.applyConfiguration(store.editableConfiguration.settingLAN(false))
         XCTAssertNil(store.error)
         XCTAssertFalse(store.lanMode)
         await store.setProxyRunning(false)
@@ -330,16 +330,10 @@ final class IntegrationTests: XCTestCase {
             }
         }
         var toggleStates: [Bool] = []
-        var lanSelections: [Int] = []
         let observation = store.objectWillChange.sink {
-            // Combine does not promise subscriber order. A second queue turn
-            // observes after the menu's queued update, as a user sees it.
             DispatchQueue.main.async {
                 DispatchQueue.main.async {
-                    if store.switchingLAN {
-                        toggleStates.append(store.proxyToggleOn)
-                        lanSelections.append(store.lanSelectionOn ? 1 : 0)
-                    }
+                    if store.transitioning { toggleStates.append(store.proxyToggleOn) }
                 }
             }
         }
@@ -350,30 +344,25 @@ final class IntegrationTests: XCTestCase {
         XCTAssertFalse(store.lanMode)
         await flushMenuUpdates()
         toggleStates.removeAll()
-        lanSelections.removeAll()
-        await store.setLANMode(true)
-        // LAN mode needs a LAN address and mDNS publishing, which build machines may lack.
+        await store.applyConfiguration(store.editableConfiguration.settingLAN(true))
         guard store.lanMode else { throw XCTSkip("LAN mode is unavailable here: \(store.error ?? "no error")") }
         XCTAssertNil(store.error)
         XCTAssertTrue(store.proxyRunning)
         XCTAssertFalse(toggleStates.isEmpty)
         XCTAssertTrue(toggleStates.allSatisfy { $0 == true }, "Changing the mode must keep an enabled main toggle on throughout the restart.")
-        XCTAssertTrue(lanSelections.allSatisfy { $0 == 1 }, "The selector must keep the requested Network position throughout the restart.")
         XCTAssertTrue(FileManager.default.fileExists(atPath: marker))
         await flushMenuUpdates()
         toggleStates.removeAll()
-        lanSelections.removeAll()
-        await store.setLANMode(false)
+        await store.applyConfiguration(store.editableConfiguration.settingLAN(false))
         XCTAssertNil(store.error)
         XCTAssertFalse(store.lanMode)
         XCTAssertTrue(store.proxyRunning)
         XCTAssertTrue(toggleStates.allSatisfy { $0 == true }, "Returning to local mode must also keep the main toggle on.")
-        XCTAssertTrue(lanSelections.allSatisfy { $0 == 0 }, "The selector must keep the requested This Mac position throughout the restart.")
         XCTAssertFalse(FileManager.default.fileExists(atPath: marker))
         await store.setProxyRunning(false)
         await flushMenuUpdates()
         toggleStates.removeAll()
-        await store.setLANMode(true)
+        await store.applyConfiguration(store.editableConfiguration.settingLAN(true))
         XCTAssertNil(store.error)
         XCTAssertFalse(store.proxyRunning, "Changing the mode must not connect a disconnected proxy.")
         XCTAssertTrue(toggleStates.allSatisfy { $0 == false })
@@ -384,7 +373,7 @@ final class IntegrationTests: XCTestCase {
         XCTAssertTrue(store.lanMode)
         XCTAssertTrue(FileManager.default.fileExists(atPath: marker))
         await store.setProxyRunning(false)
-        await store.setLANMode(false)
+        await store.applyConfiguration(store.editableConfiguration.settingLAN(false))
         await flushMenuUpdates()
         XCTAssertEqual(controller.header.toggle.state, .off)
         await store.setProxyRunning(true)
@@ -455,8 +444,8 @@ final class IntegrationTests: XCTestCase {
                let pid = Int32(text.trimmingCharacters(in: .whitespacesAndNewlines)), pid > 1 { kill(pid, SIGTERM) }
         }
         let deadline = Date().addingTimeInterval(5)
-        while pb_listening(Int32(fixturePort)) == 0 && Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
-        XCTAssertEqual(pb_listening(Int32(fixturePort)), 1)
+        while !System.isListening(port: Int32(fixturePort)) && Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertTrue(System.isListening(port: Int32(fixturePort)))
         let proxyPort = try unusedPort()
         let route = Route(hostname: "portlessbar-test.localhost", port: fixturePort, pid: fixture.processIdentifier)
         try JSONEncoder().encode([route]).write(to: state.appendingPathComponent("routes.json"))
@@ -479,7 +468,7 @@ final class IntegrationTests: XCTestCase {
         XCTAssertNil(store.error)
         XCTAssertFalse(store.proxyRunning)
         XCTAssertTrue(fixture.isRunning, "Turning off the proxy must not terminate development servers.")
-        XCTAssertEqual(pb_listening(Int32(fixturePort)), 1)
+        XCTAssertTrue(System.isListening(port: Int32(fixturePort)))
         XCTAssertEqual(store.routes, [route])
         command.environment.removeValue(forKey: "PORTLESS_PORT")
         command.environment.removeValue(forKey: "PORTLESS_HTTPS")

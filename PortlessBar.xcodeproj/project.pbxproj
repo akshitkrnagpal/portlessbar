@@ -8,7 +8,6 @@
 
 /* Begin PBXBuildFile section */
 		098B283F43C50E2466066502 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = F312846A0EFFED93C8EDD4E0 /* Sparkle */; };
-		0B20B21D61AF10BEE06C32BF /* PortlessSystem.h in CopyFiles */ = {isa = PBXBuildFile; fileRef = 3050558F12083E48208A3E65 /* PortlessSystem.h */; };
 		185C0BA9BC34035DE11FB243 /* StatusMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8437B9D99C7171AE3867A53 /* StatusMenu.swift */; };
 		22C395CDA03793620B9082D4 /* NearbyDiscovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1EC8EEE4D0B764BB8D914FB /* NearbyDiscovery.swift */; };
 		3003D9D938E3D5ABB4851F04 /* NearbyDiscoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9421EF1C800877248166BA5D /* NearbyDiscoveryTests.swift */; };
@@ -17,7 +16,6 @@
 		394ED6D2EEE65B29B4B7D220 /* GitHubMark.pdf in Resources */ = {isa = PBXBuildFile; fileRef = 0F6E9E25C660E1A12F858B6B /* GitHubMark.pdf */; };
 		3B2D4102F12ED8EF0009FACC /* XMark.pdf in Resources */ = {isa = PBXBuildFile; fileRef = A88AB7A9E17C0419B64150C9 /* XMark.pdf */; };
 		4B083E461F38EEA8A394FDBB /* IntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E85E31470E96FEB6E67A8330 /* IntegrationTests.swift */; };
-		6886457A48F47774F3CFF9DD /* Updates.swift in Sources */ = {isa = PBXBuildFile; fileRef = E264FAF3FA9BC69903C46D6E /* Updates.swift */; };
 		75ADF859D8C8F3AF411D35EE /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 020BA23F94147481950C19FA /* Models.swift */; };
 		78290F928670A0609D8B1F48 /* LoginItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAD65B58430F51E10CB272A4 /* LoginItem.swift */; };
 		79D714EE043D789BC7DA7FEA /* PortlessSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86D1EE985850E4132723714 /* PortlessSettings.swift */; };
@@ -31,9 +29,6 @@
 		AD02B4C1DC402D5A7721CD63 /* ServerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED57934E965C56EEC11DA87F /* ServerStore.swift */; };
 		AF38E4A07C631A2ABBE84333 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = C93170E080B51870DD473C2C /* README.md */; };
 		B048A1A2497FCA2A1D37A1C5 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = 0C0B48FFD4DBC12E3540446E /* AppIcon.icns */; };
-		BDDE445CE965B9F7050E3D64 /* libPortlessSystem.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 881F280262629AD1126747C5 /* libPortlessSystem.a */; };
-		C05E29284DBAE359961BB157 /* libPortlessSystem.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 881F280262629AD1126747C5 /* libPortlessSystem.a */; };
-		D8D80A1867A06C2E67760DCD /* PortlessSystem.c in Sources */ = {isa = PBXBuildFile; fileRef = 6E6CFD735FD2572A38284051 /* PortlessSystem.c */; };
 		DA89C931B01BE65ED01B2DA6 /* NOTICE in Resources */ = {isa = PBXBuildFile; fileRef = F91C331F8BFDF8AC6E283760 /* NOTICE */; };
 /* End PBXBuildFile section */
 
@@ -45,48 +40,18 @@
 			remoteGlobalIDString = 513FC69E03AE0F3F48F31A81;
 			remoteInfo = PortlessBar;
 		};
-		B82C98E226F2F1771B7E877E /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 130F2BE0516C5AEC45AC3B3A /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 9E2C32970CFEF23AFFCC5F39;
-			remoteInfo = PortlessSystem;
-		};
-		F5E020D561AB83C8B546E61F /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 130F2BE0516C5AEC45AC3B3A /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 9E2C32970CFEF23AFFCC5F39;
-			remoteInfo = PortlessSystem;
-		};
 /* End PBXContainerItemProxy section */
-
-/* Begin PBXCopyFilesBuildPhase section */
-		CF31229CAEE00DA0856B498F /* CopyFiles */ = {
-			isa = PBXCopyFilesBuildPhase;
-			buildActionMask = 2147483647;
-			dstPath = "include/$(PRODUCT_NAME)";
-			dstSubfolderSpec = 16;
-			files = (
-				0B20B21D61AF10BEE06C32BF /* PortlessSystem.h in CopyFiles */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		020BA23F94147481950C19FA /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		0A5E6C86AC0D7C8A50FA8D2D /* LoginItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemTests.swift; sourceTree = "<group>"; };
 		0C0B48FFD4DBC12E3540446E /* AppIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = AppIcon.icns; sourceTree = "<group>"; };
 		0F6E9E25C660E1A12F858B6B /* GitHubMark.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = GitHubMark.pdf; sourceTree = "<group>"; };
-		3050558F12083E48208A3E65 /* PortlessSystem.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PortlessSystem.h; sourceTree = "<group>"; };
 		46A83A2B4B694DA79720A2AB /* PortlessBar.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PortlessBar.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5562ABC925958CEC8A9E5A1A /* StatusMenuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusMenuTests.swift; sourceTree = "<group>"; };
 		57D39556F5D4E7DAB7987D01 /* RecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryTests.swift; sourceTree = "<group>"; };
 		5FE0A62959E3ED1E3D19EF6F /* PortlessSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortlessSettingsTests.swift; sourceTree = "<group>"; };
-		6E6CFD735FD2572A38284051 /* PortlessSystem.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = PortlessSystem.c; sourceTree = "<group>"; };
 		7B83327E7215979E449816F6 /* LICENSE */ = {isa = PBXFileReference; path = LICENSE; sourceTree = "<group>"; };
-		881F280262629AD1126747C5 /* libPortlessSystem.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libPortlessSystem.a; sourceTree = BUILT_PRODUCTS_DIR; };
 		9421EF1C800877248166BA5D /* NearbyDiscoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyDiscoveryTests.swift; sourceTree = "<group>"; };
 		9A9868E04D436C449EF94346 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		A88AB7A9E17C0419B64150C9 /* XMark.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = XMark.pdf; sourceTree = "<group>"; };
@@ -99,7 +64,6 @@
 		D5E053423F49E01FC8604D83 /* CommandExecution.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CommandExecution.swift; sourceTree = "<group>"; };
 		DBC9EB0BC76401161915C63E /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		E1EC8EEE4D0B764BB8D914FB /* NearbyDiscovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyDiscovery.swift; sourceTree = "<group>"; };
-		E264FAF3FA9BC69903C46D6E /* Updates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updates.swift; sourceTree = "<group>"; };
 		E85E31470E96FEB6E67A8330 /* IntegrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntegrationTests.swift; sourceTree = "<group>"; };
 		ED57934E965C56EEC11DA87F /* ServerStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServerStore.swift; sourceTree = "<group>"; };
 		F91C331F8BFDF8AC6E283760 /* NOTICE */ = {isa = PBXFileReference; path = NOTICE; sourceTree = "<group>"; };
@@ -110,32 +74,13 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				BDDE445CE965B9F7050E3D64 /* libPortlessSystem.a in Frameworks */,
 				098B283F43C50E2466066502 /* Sparkle in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		39F27FE8F0D4FB536F8C10D0 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				C05E29284DBAE359961BB157 /* libPortlessSystem.a in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0AE43EEEB08941B0FAE44A17 /* PortlessSystem */ = {
-			isa = PBXGroup;
-			children = (
-				6E6CFD735FD2572A38284051 /* PortlessSystem.c */,
-				334B4C057899D58FF65DC7BE /* include */,
-			);
-			name = PortlessSystem;
-			path = Sources/PortlessSystem;
-			sourceTree = "<group>";
-		};
 		2D1B463823F45857BE57F53E /* PortlessBarTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -148,14 +93,6 @@
 			);
 			name = PortlessBarTests;
 			path = Tests/PortlessBarTests;
-			sourceTree = "<group>";
-		};
-		334B4C057899D58FF65DC7BE /* include */ = {
-			isa = PBXGroup;
-			children = (
-				3050558F12083E48208A3E65 /* PortlessSystem.h */,
-			);
-			path = include;
 			sourceTree = "<group>";
 		};
 		4BB367E2F978BBAAC29CB83F /* LinkIcons */ = {
@@ -181,7 +118,6 @@
 				ED57934E965C56EEC11DA87F /* ServerStore.swift */,
 				9A9868E04D436C449EF94346 /* Settings.swift */,
 				C8437B9D99C7171AE3867A53 /* StatusMenu.swift */,
-				E264FAF3FA9BC69903C46D6E /* Updates.swift */,
 			);
 			name = PortlessBar;
 			path = Sources/PortlessBar;
@@ -199,7 +135,6 @@
 		B284118DC24A200EA84AE104 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				881F280262629AD1126747C5 /* libPortlessSystem.a */,
 				46A83A2B4B694DA79720A2AB /* PortlessBar.app */,
 				B1DC4DF783D9AF32E3E42DA5 /* PortlessBarTests.xctest */,
 			);
@@ -215,7 +150,6 @@
 				4BB367E2F978BBAAC29CB83F /* LinkIcons */,
 				858014292AFA3F620DD76271 /* PortlessBar */,
 				2D1B463823F45857BE57F53E /* PortlessBarTests */,
-				0AE43EEEB08941B0FAE44A17 /* PortlessSystem */,
 				B284118DC24A200EA84AE104 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -229,13 +163,11 @@
 			buildPhases = (
 				EB84597EFD43293E42C48028 /* Sources */,
 				70E5A653FE89267DBE11DFC9 /* Optional live test tools */,
-				39F27FE8F0D4FB536F8C10D0 /* Frameworks */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				AAD147156E3F62D4DAD32629 /* PBXTargetDependency */,
-				825D14094ADC5B953BF6C15D /* PBXTargetDependency */,
 			);
 			name = PortlessBarTests;
 			packageProductDependencies = (
@@ -255,7 +187,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				15DAC7755AD243A59654C584 /* PBXTargetDependency */,
 			);
 			name = PortlessBar;
 			packageProductDependencies = (
@@ -264,24 +195,6 @@
 			productName = PortlessBar;
 			productReference = 46A83A2B4B694DA79720A2AB /* PortlessBar.app */;
 			productType = "com.apple.product-type.application";
-		};
-		9E2C32970CFEF23AFFCC5F39 /* PortlessSystem */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 6F50C474D77250745F9BC0F6 /* Build configuration list for PBXNativeTarget "PortlessSystem" */;
-			buildPhases = (
-				CF31229CAEE00DA0856B498F /* CopyFiles */,
-				BC320483E2A659163AF3DE21 /* Sources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			name = PortlessSystem;
-			packageProductDependencies = (
-			);
-			productName = PortlessSystem;
-			productReference = 881F280262629AD1126747C5 /* libPortlessSystem.a */;
-			productType = "com.apple.product-type.library.static";
 		};
 /* End PBXNativeTarget section */
 
@@ -296,9 +209,6 @@
 						ProvisioningStyle = Automatic;
 					};
 					513FC69E03AE0F3F48F31A81 = {
-						ProvisioningStyle = Automatic;
-					};
-					9E2C32970CFEF23AFFCC5F39 = {
 						ProvisioningStyle = Automatic;
 					};
 				};
@@ -320,7 +230,6 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				9E2C32970CFEF23AFFCC5F39 /* PortlessSystem */,
 				513FC69E03AE0F3F48F31A81 /* PortlessBar */,
 				3432B9D3CFC0F0023B5EF800 /* PortlessBarTests */,
 			);
@@ -380,15 +289,6 @@
 				AD02B4C1DC402D5A7721CD63 /* ServerStore.swift in Sources */,
 				83ABE776700156874DC12B96 /* Settings.swift in Sources */,
 				185C0BA9BC34035DE11FB243 /* StatusMenu.swift in Sources */,
-				6886457A48F47774F3CFF9DD /* Updates.swift in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		BC320483E2A659163AF3DE21 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				D8D80A1867A06C2E67760DCD /* PortlessSystem.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -408,16 +308,6 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		15DAC7755AD243A59654C584 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 9E2C32970CFEF23AFFCC5F39 /* PortlessSystem */;
-			targetProxy = B82C98E226F2F1771B7E877E /* PBXContainerItemProxy */;
-		};
-		825D14094ADC5B953BF6C15D /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 9E2C32970CFEF23AFFCC5F39 /* PortlessSystem */;
-			targetProxy = F5E020D561AB83C8B546E61F /* PBXContainerItemProxy */;
-		};
 		AAD147156E3F62D4DAD32629 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 513FC69E03AE0F3F48F31A81 /* PortlessBar */;
@@ -484,7 +374,6 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Sources/PortlessSystem/include";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 0.4.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
@@ -493,7 +382,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/PortlessSystem/include";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
 			};
@@ -509,10 +397,6 @@
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
-				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.akshit.PortlessBar;
 				PRODUCT_NAME = PortlessBar;
@@ -532,10 +416,6 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.akshit.PortlessBarTests;
 				SDKROOT = macosx;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PortlessBar.app/Contents/MacOS/PortlessBar";
@@ -553,31 +433,11 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.akshit.PortlessBar;
 				PRODUCT_NAME = PortlessBar;
 				SDKROOT = macosx;
 			};
 			name = Debug;
-		};
-		A16D91293A331AA610DF9BA2 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				COMBINE_HIDPI_IMAGES = YES;
-				DEFINES_MODULE = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				MODULEMAP_FILE = "$(SRCROOT)/Sources/PortlessSystem/include/module.modulemap";
-				PRODUCT_NAME = PortlessSystem;
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-			};
-			name = Release;
 		};
 		AEB7E925F172BFD1B99CD1BB /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -591,31 +451,11 @@
 					"@executable_path/../Frameworks",
 					"@loader_path/../Frameworks",
 				);
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-ObjC",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.akshit.PortlessBarTests;
 				SDKROOT = macosx;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PortlessBar.app/Contents/MacOS/PortlessBar";
 			};
 			name = Release;
-		};
-		C3E21FE8581DD0CFE03BD302 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				COMBINE_HIDPI_IMAGES = YES;
-				DEFINES_MODULE = YES;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/../Frameworks",
-				);
-				MODULEMAP_FILE = "$(SRCROOT)/Sources/PortlessSystem/include/module.modulemap";
-				PRODUCT_NAME = PortlessSystem;
-				SDKROOT = macosx;
-				SKIP_INSTALL = YES;
-			};
-			name = Debug;
 		};
 		D9D82F0114CC171ED308C8D9 /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -668,7 +508,6 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				HEADER_SEARCH_PATHS = "$(SRCROOT)/Sources/PortlessSystem/include";
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				MARKETING_VERSION = 0.4.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
@@ -676,7 +515,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_INCLUDE_PATHS = "$(SRCROOT)/Sources/PortlessSystem/include";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
 			};
@@ -690,15 +528,6 @@
 			buildConfigurations = (
 				068AFB61AEE385347CE6E701 /* Debug */,
 				D9D82F0114CC171ED308C8D9 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Debug;
-		};
-		6F50C474D77250745F9BC0F6 /* Build configuration list for PBXNativeTarget "PortlessSystem" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				C3E21FE8581DD0CFE03BD302 /* Debug */,
-				A16D91293A331AA610DF9BA2 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

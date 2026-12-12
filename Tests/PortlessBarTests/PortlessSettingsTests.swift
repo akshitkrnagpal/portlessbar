@@ -81,7 +81,7 @@ final class PortlessSettingsTests: XCTestCase {
                                      "EnvironmentVariables": ["PORTLESS_STATE_DIR": root.path, "PORTLESS_SYNC_HOSTS": "0"]]
         try PropertyListSerialization.data(fromPropertyList: service, format: .xml, options: 0).write(to: plist)
         let target = try PortlessSettingsDraft(ProxyConfiguration(port: 5678, tls: false, extras: ["--tld", "test", "--wildcard"])).configuration()
-        let install = try XCTUnwrap(ProxyConfiguration.serviceInstall(plist: plist, directory: root.path, lan: false, target: target))
+        let install = try XCTUnwrap(ProxyConfiguration.serviceInstall(plist: plist, directory: root.path, target: target))
         XCTAssertEqual(install.executable, [runtime.path, cli.path])
         XCTAssertEqual(install.arguments, ["service", "install", "-p", "5678", "--no-tls", "--tld", "test", "--wildcard", "--state-dir", root.path])
         XCTAssertEqual(install.environment["PORTLESS_SYNC_HOSTS"], "0")
