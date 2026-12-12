@@ -1,3 +1,22 @@
+# PortlessBar 0.4.2
+
+Make proxy controls and network discovery more reliable.
+
+- Run Portless commands with bounded in-memory output so a background process that keeps the output open can no longer stall the menu, and so large command output can no longer grow without limit.
+- Save **Network** mode from Portless settings before the proxy has been connected for the first time, instead of asking you to connect once first.
+- Cancel stale checks when a network app’s address changes, so **On this network** reflects the latest advertisement.
+- Update the menu once per burst of changes instead of rebuilding it repeatedly.
+- Harden administrator commands used to restart service-managed proxies by escaping line breaks and rejecting unexpected characters.
+- Replace the app’s C system helpers with native Swift code. No user setup changes.
+
+Requires macOS 14 or newer and an existing Portless installation with its supported Node.js runtime. Tested with Portless 0.15.6. Network discovery requires Portless LAN mode on another Mac and Local Network access when macOS asks.
+
+The universal download supports Apple Silicon and Intel, is Developer ID signed and notarized by Apple, and includes a stapled notarization ticket. The finalized archive’s checksum is included in SHA256SUMS.txt. In-app updates use the existing Sparkle signing key.
+
+Licensed under Apache 2.0. PortlessBar is independent and is not affiliated with Vercel.
+
+Made with ❤️ by [akshit.io](https://akshit.io).
+
 # PortlessBar 0.4.1
 
 Stop offering network apps that no longer exist.
