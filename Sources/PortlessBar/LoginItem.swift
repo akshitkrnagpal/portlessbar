@@ -1,5 +1,5 @@
-import ServiceManagement
 import Combine
+import ServiceManagement
 
 @MainActor
 protocol LoginItemManaging: AnyObject {
@@ -15,13 +15,8 @@ final class SystemLoginItem: LoginItemManaging {
     var status: SMAppService.Status { service.status }
     func register() throws { try service.register() }
     func unregister() async throws {
-        // Keep the framework receiver on the main actor, including with older SDKs
-        // that do not annotate SMAppService as Sendable.
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-            service.unregister { error in
-                if let error { continuation.resume(throwing: error) }
-                else { continuation.resume() }
-            }
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            service.unregister { $0.map(c.resume(throwing:)) ?? c.resume() }
         }
     }
     func openLoginItemsSettings() { SMAppService.openSystemSettingsLoginItems() }
@@ -33,33 +28,21 @@ final class LoginItemStore: ObservableObject {
     @Published private(set) var changing = false
     @Published var error: String?
     private let service: any LoginItemManaging
-
     var enabled: Bool { status == .enabled }
 
-    init(service: any LoginItemManaging = SystemLoginItem()) {
-        self.service = service
-        refresh()
-    }
-
+    init(service: any LoginItemManaging = SystemLoginItem()) { self.service = service; refresh() }
     func refresh() { status = service.status }
 
     func setEnabled(_ enabled: Bool) async {
         guard !changing else { return }
-        changing = true
-        error = nil
+        changing = true; error = nil
         defer { refresh(); changing = false }
         do {
             if enabled {
-                switch service.status {
-                case .enabled: return
-                case .requiresApproval: service.openLoginItemsSettings()
-                default:
-                    try service.register()
-                    if service.status == .requiresApproval { service.openLoginItemsSettings() }
-                }
-            } else if service.status != .notRegistered {
-                try await service.unregister()
-            }
+                if service.status == .enabled { return }
+                if service.status != .requiresApproval { try service.register() }
+                if service.status == .requiresApproval { service.openLoginItemsSettings() }
+            } else if service.status != .notRegistered { try await service.unregister() }
         } catch { self.error = error.localizedDescription }
     }
 }

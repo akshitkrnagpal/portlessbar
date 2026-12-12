@@ -7,8 +7,12 @@ let package = Package(
     products: [.executable(name: "PortlessBar", targets: ["PortlessBar"])],
     dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.10.0")],
     targets: [
-        .target(name: "PortlessSystem"),
-        .executableTarget(name: "PortlessBar", dependencies: ["PortlessSystem", .product(name: "Sparkle", package: "Sparkle")]),
+        .executableTarget(
+            name: "PortlessBar",
+            dependencies: [.product(name: "Sparkle", package: "Sparkle")],
+            // SwiftPM omits @loader_path when an executable only links binary frameworks.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@loader_path"])]
+        ),
         .testTarget(name: "PortlessBarTests", dependencies: ["PortlessBar"])
     ]
 )

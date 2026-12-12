@@ -1,100 +1,133 @@
+import Darwin
 import Foundation
 
-/// Foundation's callbacks and cancellation can arrive on different threads.
-/// The lock owns process launch, completion, and the continuation's lifetime.
+struct CommandResult: Sendable {
+    var status: Int32
+    var output: String
+}
+
+/// Runs a subprocess with bounded in-memory output, timeout escalation, and cancellation.
+/// Foundation's callbacks and cancellation can arrive on different threads; the lock
+/// owns process launch, pipe draining, completion, and the continuation's lifetime.
 private final class CommandExecution: @unchecked Sendable {
+    private static let maxOutputBytes = 256 * 1024
     private let lock = NSLock()
     private let process = Process()
-    private let log = FileManager.default.temporaryDirectory.appendingPathComponent("PortlessBar-command-" + UUID().uuidString)
-    private var handle: FileHandle?
+    private let pipe = Pipe()
+    private var output = Data()
     private var continuation: CheckedContinuation<CommandResult, Error>?
     private var pendingError: Error?
     private var finished = false
-    private var launched = false
     private var timeout: DispatchWorkItem?
     private var escalation: DispatchWorkItem?
 
     func execute(executable: String, arguments: [String], environment: [String: String], timeout seconds: TimeInterval) async throws -> CommandResult {
         try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { continuation in
+            try await withCheckedThrowingContinuation { c in
                 DispatchQueue.global(qos: .utility).async {
-                    self.start(continuation, executable: executable, arguments: arguments, environment: environment, seconds: seconds)
+                    self.start(c, executable: executable, arguments: arguments, environment: environment, seconds: seconds)
                 }
             }
         } onCancel: { self.stop(CancellationError()) }
     }
 
-    private func start(_ continuation: CheckedContinuation<CommandResult, Error>, executable: String, arguments: [String], environment: [String: String], seconds: TimeInterval) {
-        lock.lock()
-        self.continuation = continuation
-        if let error = pendingError {
-            lock.unlock()
-            finish(error: error)
-            return
-        }
-        do {
-            guard FileManager.default.createFile(atPath: log.path, contents: nil, attributes: [.posixPermissions: 0o600]) else {
-                throw PortlessError.message("Could not create the Portless command log.")
+    private func append(_ chunk: Data) {
+        let remaining = Self.maxOutputBytes - output.count
+        if remaining > 0 { output.append(chunk.prefix(remaining)) }
+    }
+
+    /// Must be called while holding `lock`. Non-blocking reads keep the handler and
+    /// `finish()` serialized so bytes are never dropped and closed handles are never touched.
+    private func drainLocked() {
+        guard !finished else { return }
+        let reader = pipe.fileHandleForReading
+        let fd = reader.fileDescriptor
+        guard fd >= 0 else { return }
+        var buf = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let n = Darwin.read(fd, &buf, buf.count)
+            if n > 0 {
+                append(Data(buf.prefix(n)))
+            } else if n == 0 {
+                reader.readabilityHandler = nil
+                break
+            } else if errno == EINTR {
+                continue
+            } else {
+                break
             }
-            handle = try FileHandle(forWritingTo: log)
+        }
+    }
+
+    private func start(_ c: CheckedContinuation<CommandResult, Error>, executable: String, arguments: [String], environment: [String: String], seconds: TimeInterval) {
+        let launchError: Error? = lock.withLock {
+            continuation = c
+            if let pendingError { return pendingError }
+            let reader = pipe.fileHandleForReading
+            let fd = reader.fileDescriptor
+            if fd >= 0 { _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK) }
             process.executableURL = URL(fileURLWithPath: executable)
             process.arguments = arguments
             process.environment = environment
             process.standardInput = FileHandle.nullDevice
-            process.standardOutput = handle
-            process.standardError = handle
-            process.terminationHandler = { _ in self.finish() }
-            try process.run()
-            launched = true
-            let timer = DispatchWorkItem {
-                self.stop(PortlessError.message("The Portless command timed out. Check Portless in Terminal and try again."))
+            process.standardOutput = pipe
+            process.standardError = pipe
+            reader.readabilityHandler = { [weak self] _ in
+                self?.lock.withLock { self?.drainLocked() }
             }
-            timeout = timer
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + seconds, execute: timer)
-            lock.unlock()
-        } catch {
-            lock.unlock()
-            finish(error: error)
+            process.terminationHandler = { _ in self.finish() }
+            do {
+                try process.run()
+                try? pipe.fileHandleForWriting.close()
+                let timer = DispatchWorkItem {
+                    self.stop(PortlessError.message("The Portless command timed out. Check Portless in Terminal and try again."))
+                }
+                timeout = timer
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + seconds, execute: timer)
+                return nil
+            } catch {
+                return error
+            }
         }
+        if let launchError { finish(error: launchError) }
     }
 
     private func stop(_ error: Error) {
-        lock.lock()
-        defer { lock.unlock() }
-        guard !finished else { return }
-        if pendingError == nil { pendingError = error }
-        guard launched, process.isRunning else { return }
-        process.terminate()
-        // Wait asynchronously for termination, then escalate if SIGTERM was ignored.
-        if escalation == nil {
-            let timer = DispatchWorkItem { self.forceStop() }
-            escalation = timer
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2, execute: timer)
+        lock.withLock {
+            guard !finished else { return }
+            pendingError = pendingError ?? error
+            guard process.isRunning else { return }
+            process.terminate()
+            // Wait asynchronously for termination, then escalate if SIGTERM was ignored.
+            if escalation == nil {
+                let timer = DispatchWorkItem {
+                    self.lock.withLock {
+                        if !self.finished, self.process.isRunning { kill(self.process.processIdentifier, SIGKILL) }
+                    }
+                }
+                escalation = timer
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2, execute: timer)
+            }
         }
     }
 
-    private func forceStop() {
-        lock.lock()
-        defer { lock.unlock() }
-        if !finished, process.isRunning { kill(process.processIdentifier, SIGKILL) }
-    }
-
     private func finish(error: Error? = nil) {
-        lock.lock()
-        guard !finished, let continuation else { lock.unlock(); return }
-        finished = true
-        self.continuation = nil
-        timeout?.cancel(); timeout = nil
-        escalation?.cancel(); escalation = nil
-        process.terminationHandler = nil
-        try? handle?.close(); handle = nil
-        let failure = pendingError ?? error
-        let output = (try? String(contentsOf: log, encoding: .utf8)) ?? ""
-        let status = launched ? process.terminationStatus : -1
-        try? FileManager.default.removeItem(at: log)
-        lock.unlock()
-        if let failure { continuation.resume(throwing: failure) }
-        else { continuation.resume(returning: CommandResult(status: status, output: output)) }
+        let done: (CheckedContinuation<CommandResult, Error>, Result<CommandResult, Error>)? = lock.withLock {
+            guard !finished, let c = continuation else { return nil }
+            drainLocked()
+            finished = true
+            continuation = nil
+            timeout?.cancel(); timeout = nil
+            escalation?.cancel(); escalation = nil
+            process.terminationHandler = nil
+            let reader = pipe.fileHandleForReading
+            reader.readabilityHandler = nil
+            try? reader.close()
+            try? pipe.fileHandleForWriting.close()
+            if let failure = pendingError ?? error { return (c, .failure(failure)) }
+            return (c, .success(CommandResult(status: process.terminationStatus, output: String(decoding: output, as: UTF8.self))))
+        }
+        if let (c, outcome) = done { c.resume(with: outcome) }
     }
 }
 
